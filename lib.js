@@ -20,7 +20,7 @@
   const CAT_ALIMENTO = ['Alimentos', 'Churrasquinho', 'Salgados', 'Sorvete', 'Frutas'];
   const CAT_GERAL = ['Alimentos', 'Artesanato', 'Serviços'];
 
-  // Edital item 1.1 e Decreto art. 4º. O administrador pode ajustar polos e ativar/desativar lotes.
+  // Edital item 1.1 e Decreto art. 4º (lotes 1 a 7) e C.I. nº 114/2026 (lote 8). O administrador pode ajustar polos e ativar/desativar lotes.
   const LOTES = [
     { n: 1, nome: 'Ruas do Centro', vagas: 70, tipos: ['pf', 'mei'], categorias: ['Frutas', 'Variedades'], polos: ['Ruas do Centro'] },
     { n: 2, nome: 'Praça de Alimentação da Av. 2 de Julho', vagas: 13, tipos: ['pf', 'mei'], categorias: ['Churrasquinho', 'Salgados', 'Sorvete'], polos: ['Praça de Alimentação da Av. 2 de Julho'] },
@@ -29,6 +29,7 @@
     { n: 5, nome: 'Praias da Zona Sul (itinerante)', vagas: 50, tipos: ['pf', 'mei'], categorias: ['Alimentos', 'Artesanato', 'Variedades'], polos: ['Praias da Zona Sul'] },
     { n: 6, nome: 'Recreação e lazer', vagas: 3, tipos: ['mei', 'pj'], categorias: ['Brinquedo inflável', 'Touro mecânico', 'Brinquedo mecânico', 'Brinquedo eletrônico', 'Cama elástica', 'Carrinho elétrico infantil', 'Outro equipamento'], polos: ['Praça Misael Tavares', 'Sapetinga', 'Praça da Mangueira'] },
     { n: 7, nome: 'Coletivo de economia criativa', vagas: 1, tipos: ['coletivo'], categorias: ['Economia criativa'], polos: ['Praça Pedro Mattos'] },
+    { n: 8, nome: 'Avenida Soares Lopes (itinerante)', vagas: 25, tipos: ['pf', 'mei'], categorias: ['Alimentos', 'Variedades'], polos: ['Avenida Soares Lopes'] },
   ];
 
   // ---------- documentos e números ----------
@@ -112,7 +113,7 @@
       add('expositores', 'Relação dos expositores com CPF', 'lote7');
       add('plano-ocupacao', 'Plano de ocupação, rodízio, curadoria e padrão visual', 'lote7');
     }
-    if (L >= 1 && L <= 5) {
+    if ((L >= 1 && L <= 5) || L === 8) {
       add('pontuacao-atividade', 'Comprovação de atividade em Ilhéus há 12 meses ou mais', 'pontuacao');
       add('pontuacao-cadunico', 'Folha resumo do CadÚnico atualizado', 'pontuacao');
       add('pontuacao-residencia', 'Comprovantes de residência em Ilhéus há 12 meses ou mais', 'pontuacao');

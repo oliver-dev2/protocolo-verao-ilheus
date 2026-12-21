@@ -28,8 +28,10 @@ test('soDigitos e máscara parcial (Edital 11.2)', () => {
   assert.equal(V.mascararDoc('52998224725'), '***.982.247-**');
   assert.equal(V.mascararDoc('11222333000181'), '**.222.333/****-**');
 });
-test('lotes 1 a 7 do Edital, com quem pode se inscrever', () => {
-  assert.equal(V.LOTES.length, 7);
+test('lotes 1 a 8, com quem pode se inscrever', () => {
+  assert.equal(V.LOTES.length, 8);
+  assert.deepEqual(V.LOTES.find(l => l.n === 8).tipos, ['pf', 'mei']);
+  assert.equal(V.LOTES.find(l => l.n === 8).vagas, 25);
   assert.deepEqual(V.LOTES.find(l => l.n === 6).tipos, ['mei', 'pj']);
   assert.deepEqual(V.LOTES.find(l => l.n === 7).tipos, ['coletivo']);
   assert.deepEqual(V.LOTES.find(l => l.n === 1).tipos, ['pf', 'mei']);
@@ -48,6 +50,8 @@ test('documentos exigidos: base, MEI, alimentos, lote 6 e lote 7', () => {
   assert.ok(ids(2, 'pf', 'Sorvete').includes('licenca-sanitaria'));
   assert.ok(ids(1, 'pf', 'Frutas').includes('pontuacao-cadunico'));
   assert.ok(!ids(6, 'pj', 'Cama elástica').includes('pontuacao-cadunico'));
+  assert.ok(ids(8, 'pf', 'Alimentos').includes('licenca-sanitaria'));
+  assert.ok(!ids(8, 'pf', 'Variedades').includes('licenca-sanitaria'));
 });
 
 test('código de verificação do JS é idêntico ao calculado pelo banco', async () => {
