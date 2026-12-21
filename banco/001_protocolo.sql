@@ -151,3 +151,6 @@ end $$;
 revoke all on function public.verao_papel(), public.verao_codigo(jsonb), public.verao_agora(), public.verao_limpa(jsonb),
   public.verao_registrar(jsonb), public.verao_corrigir(text, jsonb, text), public.verao_anular(text, text) from public, anon;
 grant execute on function public.verao_papel(), public.verao_registrar(jsonb), public.verao_corrigir(text, jsonb, text), public.verao_anular(text, text) to authenticated;
+
+alter function public.verao_agora() set search_path = public;
+alter function public.verao_limpa(jsonb) set search_path = public;
