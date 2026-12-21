@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protocolo de inscrições Verão Ilhéus</title>
+<meta name="claude:search" content="Sistema interno de protocolo de inscrições do chamamento público do Projeto Verão Ilhéus 2026/2027. Servidores registram o requerente que entrega os documentos no balcão, recebem um número de protocolo sequencial e emitem um comprovante em PDF. Também consulta inscrições, verifica comprovantes e exporta planilhas. Parece um formulário de balcão com abas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topo">
+  <div class="topo-id">
+    <p class="orgao">SDEI · Prefeitura de Ilhéus</p>
+    <h1>Protocolo de inscrições</h1>
+    <p class="sub">Chamamento do Projeto Verão Ilhéus 2026/2027</p>
+  </div>
+  <div class="topo-estado">
+    <span id="relogio" class="relogio" title="Hora deste computador. O protocolo usa a hora do servidor."></span>
+    <span id="usuario" class="chip">Conectando…</span>
+    <button type="button" id="sair" class="btn-sair" hidden>Sair</button>
+    <span id="prazo" class="chip"></span>
+  </div>
+</header>
+
+<section id="login" class="login" hidden>
+  <form id="form-login" class="cartao login-caixa" novalidate>
+    <h2>Entrar</h2>
+    <p class="dica">Acesso restrito aos servidores da SDEI que registram inscrições.</p>
+    <label class="campo">E-mail
+      <input id="l-email" type="email" autocomplete="username" required>
+    </label>
+    <label class="campo">Senha
+      <input id="l-senha" type="password" autocomplete="current-password" required>
+    </label>
+    <p id="l-erro" class="erros" role="alert" hidden></p>
+    <div class="acoes"><button type="submit" id="l-entrar" class="btn btn-pri">Entrar</button></div>
+  </form>
+</section>
+
+<nav class="abas" role="tablist" aria-label="Seções">
+  <button role="tab" id="aba-nova" data-aba="nova" aria-selected="true">Nova inscrição</button>
+  <button role="tab" id="aba-lista" data-aba="lista" aria-selected="false">Inscrições <span id="n-lista" class="contagem">0</span></button>
+  <button role="tab" id="aba-verificar" data-aba="verificar" aria-selected="false">Verificar comprovante</button>
+  <button role="tab" id="aba-rel" data-aba="rel" aria-selected="false">Relatórios</button>
+  <button role="tab" id="aba-admin" data-aba="admin" aria-selected="false" hidden>Administração</button>
+</nav>
+
+<div id="avisos" class="avisos" aria-live="polite"></div>
+
+<main>
+<!-- ===== Nova inscrição / correção ===== -->
+<section id="sec-nova" class="secao">
+  <div id="banner-edicao" class="faixa faixa-info" hidden>
+    <span>Corrigindo o protocolo <strong id="edicao-protocolo"></strong>. O número não muda; o sistema gera uma nova versão e guarda a anterior.</span>
+    <button type="button" id="cancelar-edicao" class="btn btn-sec">Cancelar correção</button>
+  </div>
+
+  <form id="form" novalidate autocomplete="off">
+    <fieldset class="cartao">
+      <legend>1. Inscrição</legend>
+      <div class="grade">
+        <label class="campo">Lote
+          <select id="f-lote"></select>
+        </label>
+        <label class="campo">Quem se inscreve
+          <select id="f-tipo"></select>
+        </label>
+        <label class="campo">Categoria
+          <select id="f-categoria"></select>
+        </label>
+        <div class="campo campo-polos" id="bloco-polos">
+          <span class="rotulo">Polos em ordem de preferência (até 3)</span>
+          <div class="trio">
+            <select id="f-polo1" aria-label="1ª preferência"></select>
+            <select id="f-polo2" aria-label="2ª preferência"></select>
+            <select id="f-polo3" aria-label="3ª preferência"></select>
+          </div>
+        </div>
+        <label class="campo largo">Atividade e produtos
+          <input id="f-atividade" type="text" maxlength="300">
+        </label>
+        <label class="campo">Dimensões do equipamento
+          <input id="f-dimensoes" type="text" maxlength="100" placeholder="ex.: 2 m x 1,5 m">
+        </label>
+        <label class="campo">Solicita barraca municipal?
+          <select id="f-barraca"><option value="">Selecione</option><option>Sim</option><option>Não</option></select>
+        </label>
+        <label class="campo" id="bloco-ingresso" hidden>Preço do ingresso proposto (R$)
+          <input id="f-ingresso" type="text" inputmode="decimal" maxlength="20">
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="cartao">
+      <legend>2. Requerente</legend>
+      <div class="grade">
+        <label class="campo largo">Nome completo ou razão social
+          <input id="f-nome" type="text" maxlength="200">
+        </label>
+        <label class="campo">Nome social ou fantasia
+          <input id="f-fantasia" type="text" maxlength="200">
+        </label>
+        <label class="campo"><span id="rot-doc">CPF</span>
+          <input id="f-doc" type="text" inputmode="numeric" maxlength="18">
+        </label>
+        <label class="campo" id="bloco-cnpj" hidden><span id="rot-cnpj">CNPJ do MEI</span>
+          <input id="f-cnpj" type="text" inputmode="numeric" maxlength="18">
+        </label>
+        <label class="campo" id="bloco-rg">RG e órgão emissor
+          <input id="f-rg" type="text" maxlength="40">
+        </label>
+        <label class="campo" id="bloco-nasc">Data de nascimento
+          <input id="f-nasc" type="date">
+        </label>
+        <label class="campo largo" id="bloco-rep-nome" hidden>Representante legal (nome)
+          <input id="f-rep-nome" type="text" maxlength="200">
+        </label>
+        <label class="campo" id="bloco-rep-cpf" hidden>CPF do representante
+          <input id="f-rep-cpf" type="text" inputmode="numeric" maxlength="14">
+        </label>
+        <label class="campo largo">Endereço completo
+          <input id="f-endereco" type="text" maxlength="300">
+        </label>
+        <label class="campo">Telefone
+          <input id="f-tel" type="tel" inputmode="tel" maxlength="20" placeholder="(73) 9...">
+        </label>
+        <label class="campo">E-mail
+          <input id="f-email" type="email" maxlength="120">
+        </label>
+        <label class="campo largo">Auxiliar (nome e CPF), se houver
+          <input id="f-auxiliar" type="text" maxlength="200">
+        </label>
+        <label class="campo">Vaga para pessoa com deficiência?
+          <select id="f-pcd"><option value="">Selecione</option><option>Sim</option><option>Não</option></select>
+        </label>
+      </div>
+      <div id="alerta-nucleo" class="faixa faixa-aviso" hidden>
+        <p id="alerta-nucleo-txt"></p>
+        <label class="marca"><input id="f-nucleo" type="checkbox"> Conferi: não há outra inscrição do mesmo núcleo familiar (Edital 4.3)</label>
+      </div>
+    </fieldset>
+
+    <fieldset class="cartao">
+      <legend>3. Documentos entregues em papel</legend>
+      <p class="dica">Marque cada item. Falta entregar vale como pendência e o requerente pode complementar no prazo de recurso (Edital 4.4). Itens de pontuação são opcionais.</p>
+      <div class="barra-docs">
+        <button type="button" id="todos-recebidos" class="btn btn-sec">Marcar todos os obrigatórios como recebidos</button>
+        <span id="resumo-docs" class="resumo-docs"></span>
+      </div>
+      <div id="docs"></div>
+    </fieldset>
+
+    <fieldset class="cartao">
+      <legend>4. Registro</legend>
+      <div id="alerta-prazo" class="faixa faixa-aviso" hidden>
+        <p id="alerta-prazo-txt"></p>
+        <label class="campo">Motivo do registro fora do prazo
+          <input id="f-motivo-prazo" type="text" maxlength="200" placeholder="ex.: prazo prorrogado pelo Aviso nº ...">
+        </label>
+      </div>
+      <div id="bloco-correcao" hidden>
+        <label class="campo">Motivo da correção
+          <input id="f-motivo-correcao" type="text" maxlength="200">
+        </label>
+      </div>
+      <label class="campo">Observações (opcional)
+        <textarea id="f-obs" rows="2" maxlength="500"></textarea>
+      </label>
+      <ul id="erros" class="erros" role="alert" hidden></ul>
+      <div class="acoes">
+        <button type="submit" id="registrar" class="btn btn-pri">Registrar inscrição e gerar protocolo</button>
+        <button type="button" id="limpar" class="btn btn-sec">Limpar formulário</button>
+      </div>
+    </fieldset>
+  </form>
+</section>
+
+<!-- ===== Lista ===== -->
+<section id="sec-lista" class="secao" hidden>
+  <div class="filtros">
+    <label class="campo">Buscar
+      <input id="q" type="search" placeholder="Protocolo, nome ou CPF/CNPJ">
+    </label>
+    <label class="campo">Lote
+      <select id="filtro-lote"></select>
+    </label>
+    <label class="campo">Situação
+      <select id="filtro-sit">
+        <option value="">Todas</option>
+        <option value="ativa">Ativas</option>
+        <option value="anulada">Anuladas</option>
+        <option value="pendencia">Com documento pendente</option>
+        <option value="fora">Fora do prazo</option>
+      </select>
+    </label>
+  </div>
+  <p id="lista-info" class="dica"></p>
+  <div class="rolagem">
+    <table class="tabela" id="tabela">
+      <thead><tr><th>Protocolo</th><th>Data e hora</th><th>Lote</th><th>Requerente</th><th>CPF/CNPJ</th><th>Pendências</th><th>Situação</th></tr></thead>
+      <tbody id="corpo"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===== Verificar ===== -->
+<section id="sec-verificar" class="secao" hidden>
+  <div class="cartao">
+    <h2>Verificar um comprovante</h2>
+    <p class="dica">O requerente apresenta o comprovante. Digite o protocolo e o código de verificação impressos nele.</p>
+    <div class="grade">
+      <label class="campo">Protocolo
+        <input id="v-prot" type="text" placeholder="VERAO-2026-0001 ou 0001">
+      </label>
+      <label class="campo">Código de verificação
+        <input id="v-cod" type="text" placeholder="XXXX-XXXX-XXXX-XXXX" class="mono">
+      </label>
+    </div>
+    <div class="acoes"><button type="button" id="v-ok" class="btn btn-pri">Verificar</button></div>
+    <div id="v-res" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===== Relatórios ===== -->
+<section id="sec-rel" class="secao" hidden>
+  <div id="rel-resumo" class="resumo"></div>
+  <div class="cartao">
+    <h2>Inscrições por lote</h2>
+    <div class="rolagem"><table class="tabela" id="tab-lotes"></table></div>
+  </div>
+  <div class="cartao">
+    <h2>Registros por servidor</h2>
+    <div class="rolagem"><table class="tabela" id="tab-atend"></table></div>
+  </div>
+  <div class="cartao">
+    <h2>Exportar</h2>
+    <p class="dica">A planilha usa ponto e vírgula e abre direto no Excel. A lista para publicação traz o CPF parcialmente oculto (Edital 11.2).</p>
+    <div class="acoes">
+      <button type="button" id="exp-completa" class="btn btn-pri">Planilha completa (CSV)</button>
+      <button type="button" id="exp-publica" class="btn btn-sec">Lista para publicação (CSV)</button>
+    </div>
+    <p id="exp-msg" class="dica" aria-live="polite"></p>
+  </div>
+</section>
+
+<!-- ===== Administração ===== -->
+<section id="sec-admin" class="secao" hidden>
+  <div class="cartao">
+    <h2>Prazo das inscrições</h2>
+    <p class="dica">Registros feitos fora desta janela são aceitos, mas exigem motivo e ficam marcados como fora do prazo. O Edital prevê 16 a 18/12/2026.</p>
+    <div class="grade">
+      <label class="campo">Início
+        <input id="a-ini" type="datetime-local">
+      </label>
+      <label class="campo">Fim
+        <input id="a-fim" type="datetime-local">
+      </label>
+    </div>
+  </div>
+  <div class="cartao">
+    <h2>Cabeçalho do comprovante</h2>
+    <div class="grade">
+      <label class="campo largo">Endereço da SDEI
+        <input id="a-end" type="text" maxlength="200">
+      </label>
+      <label class="campo largo">Contato (telefone, e-mail ou canal de plantão)
+        <input id="a-contato" type="text" maxlength="200">
+      </label>
+    </div>
+  </div>
+  <div class="cartao">
+    <h2>Lotes e polos</h2>
+    <p class="dica">Desmarque um lote para ele sair do formulário (por exemplo, se o Lote 5 for suprimido). Um polo por linha. Protocolos já emitidos não mudam.</p>
+    <div id="a-lotes"></div>
+  </div>
+  <div class="acoes">
+    <button type="button" id="a-salvar" class="btn btn-pri">Salvar configurações</button>
+    <span id="a-msg" class="dica" aria-live="polite"></span>
+  </div>
+</section>
+</main>
+
+<!-- ===== Janela de detalhe / comprovante ===== -->
+<div id="modal" class="modal" hidden>
+  <div class="modal-caixa" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+    <div class="modal-topo">
+      <h2 id="modal-titulo"></h2>
+      <button type="button" id="modal-fechar" class="btn btn-sec">Fechar</button>
+    </div>
+    <div id="modal-corpo" class="modal-corpo"></div>
+    <div id="modal-acoes" class="acoes modal-acoes"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="lib.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
