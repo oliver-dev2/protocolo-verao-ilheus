@@ -633,7 +633,7 @@
 
   async function carregar() {
     const [e, c, i] = await Promise.all([
-      S.sb.from('verao_equipe').select('user_id,nome,papel'),
+      S.sb.rpc('verao_equipe_nomes'),
       S.sb.from('verao_config').select('valor').eq('chave', 'main').maybeSingle(),
       S.sb.from('verao_inscricoes').select('reg').order('id', { ascending: true }),
     ]);
@@ -662,6 +662,7 @@
     document.querySelector('.abas').hidden = sim;
     document.querySelector('main').hidden = sim;
     $('l-erro').hidden = !msg; $('l-erro').textContent = msg || '';
+    if (msg) $('l-ok').hidden = true;
     renderUsuario();
   }
 
@@ -700,21 +701,73 @@
       renderUsuario(); return;
     }
     S.sb = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true } });
-    S.sb.auth.onAuthStateChange((evento) => { if (evento === 'SIGNED_OUT' && S.sessao) aoSair(); });
+    S.sb.auth.onAuthStateChange((evento) => {
+      if (evento === 'SIGNED_OUT' && S.sessao) aoSair();
+      if (evento === 'PASSWORD_RECOVERY') { definirModo('novasenha'); mostrarLogin(true); }
+    });
+    if (/type=recovery/.test(location.hash)) { definirModo('novasenha'); mostrarLogin(true); return; }
     const { data } = await S.sb.auth.getSession();
     if (data && data.session) await aposLogin(data.session);
     else mostrarLogin(true);
   }
 
+  // Modos da tela de acesso: entrar | criar (primeiro acesso) | recuperar | novasenha
+  let modo = 'entrar';
+  const TXT = {
+    entrar: ['Entrar', 'Acesso restrito aos servidores da SDEI que registram inscrições.', 'Entrar', 'Senha'],
+    criar: ['Primeiro acesso', 'Use o e-mail que a SDEI liberou. Escolha uma senha (mínimo de 8 caracteres). Você receberá um e-mail para confirmar o endereço.', 'Criar minha senha', 'Nova senha'],
+    recuperar: ['Esqueci minha senha', 'Informe o e-mail liberado. Enviaremos um link para você escolher uma nova senha.', 'Enviar link', 'Senha'],
+    novasenha: ['Escolha a nova senha', 'Mínimo de 8 caracteres.', 'Salvar nova senha', 'Nova senha'],
+  };
+  function definirModo(m, msgOk) {
+    modo = m;
+    const [t, d, b, r] = TXT[m];
+    $('l-titulo').textContent = t; $('l-dica').textContent = d; $('l-entrar').textContent = b; $('rot-l-senha').textContent = r;
+    $('bloco-l-email').hidden = m === 'novasenha';
+    $('bloco-l-senha').hidden = m === 'recuperar';
+    $('bloco-l-senha2').hidden = !(m === 'criar' || m === 'novasenha');
+    $('l-senha').autocomplete = m === 'entrar' ? 'current-password' : 'new-password';
+    $('l-criar').hidden = m !== 'entrar'; $('l-esqueci').hidden = m !== 'entrar'; $('l-voltar').hidden = m === 'entrar' || m === 'novasenha';
+    $('l-erro').hidden = true; $('l-ok').hidden = !msgOk; $('l-ok').textContent = msgOk || '';
+  }
+  const urlDaPagina = () => location.origin + location.pathname;
+
   async function entrar(ev) {
     ev.preventDefault();
-    const email = $('l-email').value.trim(), senha = $('l-senha').value;
-    if (!email || !senha) { mostrarLogin(true, 'Informe o e-mail e a senha.'); return; }
+    const email = $('l-email').value.trim(), senha = $('l-senha').value, senha2 = $('l-senha2').value;
+    const erro = m => { $('l-ok').hidden = true; mostrarLogin(true, m); $('l-entrar').disabled = false; };
+    if (modo !== 'novasenha' && !email) return erro('Informe o e-mail.');
+    if (modo !== 'recuperar' && !senha) return erro('Informe a senha.');
+    if ((modo === 'criar' || modo === 'novasenha') && (senha.length < 8 || senha !== senha2)) return erro(senha.length < 8 ? 'A senha precisa ter ao menos 8 caracteres.' : 'As duas senhas não são iguais.');
     $('l-entrar').disabled = true;
-    const { data, error } = await S.sb.auth.signInWithPassword({ email, password: senha });
-    if (error || !data.session) { $('l-entrar').disabled = false; mostrarLogin(true, 'E-mail ou senha incorretos.'); return; }
-    $('l-senha').value = '';
-    await aposLogin(data.session);
+    try {
+      if (modo === 'entrar') {
+        const { data, error } = await S.sb.auth.signInWithPassword({ email, password: senha });
+        if (error || !data.session) return erro('E-mail ou senha incorretos. Se ainda não criou a senha, use "Primeiro acesso".');
+        $('l-senha').value = '';
+        await aposLogin(data.session);
+      } else if (modo === 'criar') {
+        const { data, error } = await S.sb.auth.signUp({ email, password: senha, options: { emailRedirectTo: urlDaPagina() } });
+        if (error) return erro('Não foi possível criar o acesso: ' + error.message);
+        $('l-senha').value = ''; $('l-senha2').value = '';
+        if (data.session) { await aposLogin(data.session); return; }
+        definirModo('entrar', 'Enviamos um e-mail para ' + email + '. Abra a mensagem, confirme o endereço e depois entre aqui com a senha que você escolheu. Se não chegar em alguns minutos, olhe a caixa de spam.');
+        $('l-entrar').disabled = false;
+      } else if (modo === 'recuperar') {
+        const { error } = await S.sb.auth.resetPasswordForEmail(email, { redirectTo: urlDaPagina() });
+        if (error) return erro('Não foi possível enviar o link: ' + error.message);
+        definirModo('entrar', 'Se este e-mail tiver acesso, o link para escolher uma nova senha foi enviado. Olhe também a caixa de spam.');
+        $('l-entrar').disabled = false;
+      } else {
+        const { data, error } = await S.sb.auth.updateUser({ password: senha });
+        if (error) return erro('Não foi possível salvar a senha: ' + error.message);
+        $('l-senha').value = ''; $('l-senha2').value = '';
+        history.replaceState(null, '', urlDaPagina());
+        const { data: s } = await S.sb.auth.getSession();
+        definirModo('entrar');
+        if (s && s.session) await aposLogin(s.session); else { mostrarLogin(true); $('l-entrar').disabled = false; }
+      }
+    } catch (e) { erro('Não foi possível concluir (' + ((e && e.message) || 'erro') + '). Verifique a conexão e tente de novo.'); }
   }
 
   // ---------- início ----------
@@ -736,6 +789,9 @@
     $('exp-publica').addEventListener('click', () => exportar(true));
     $('a-salvar').addEventListener('click', salvarAdmin);
     $('form-login').addEventListener('submit', entrar);
+    $('l-criar').addEventListener('click', () => definirModo('criar'));
+    $('l-esqueci').addEventListener('click', () => definirModo('recuperar'));
+    $('l-voltar').addEventListener('click', () => definirModo('entrar'));
     $('sair').addEventListener('click', async () => { await S.sb.auth.signOut(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizarPeriodico(); });
     $('modal-fechar').addEventListener('click', fecharModal);

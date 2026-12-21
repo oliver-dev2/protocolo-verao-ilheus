@@ -8,12 +8,11 @@ Sistema interno da SDEI (Prefeitura de Ilhéus) para registrar as inscrições f
 - Testes da lógica: `node --test test/`.
 
 ## Liberar um servidor
-1. No painel do Supabase: Authentication, Users, Add user (e-mail e senha, marcando confirmar e-mail).
-2. Cadastrar na equipe (SQL Editor):
+A equipe fica na tabela `verao_equipe`, por e-mail (minúsculas). Cada pessoa abre a página, usa **Primeiro acesso: criar minha senha**, confirma o e-mail e entra.
 
 ```sql
-insert into public.verao_equipe (user_id, nome, papel)
-select id, 'Nome da pessoa', 'atendente'   -- ou 'editor'
-from auth.users where email = 'email@exemplo.gov.br';
+insert into public.verao_equipe (email, nome, papel) values ('email@exemplo.com', 'Nome', 'atendente'); -- ou 'editor'
 ```
 `editor` também anula inscrições e altera o prazo, o cabeçalho e os polos.
+
+No Supabase, em Authentication, URL Configuration, deixe o **Site URL** igual ao endereço desta página, para o link do e-mail de confirmação voltar para cá.

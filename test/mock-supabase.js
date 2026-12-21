@@ -28,6 +28,7 @@
     await wait(40);
     const V = window.Verao;
     if (fn === 'verao_papel') return { data: 'editor', error: null };
+    if (fn === 'verao_equipe_nomes') return { data: [{ user_id: U, nome: 'Servidora Teste', papel: 'editor' }], error: null };
     const limpa = p => { const c = clone(p); for (const k of ['id', 'protocolo', 'versao', 'status', 'registradoEm', 'versaoEm', 'atendenteId', 'historico', 'codigo', 'anulacao']) delete c[k]; return c; };
     if (fn === 'verao_registrar') {
       const doc = V.soDigitos(args.p.documento);
@@ -58,6 +59,8 @@
       async getSession() { return { data: { session: sessao } }; },
       onAuthStateChange(cb) { ouvintes.push(cb); },
       async signInWithPassword({ email, password }) { if (password !== 'ok') return { data: {}, error: { message: 'x' } }; sessao = { user: { id: U, email } }; return { data: { session: sessao }, error: null }; },
+      async signUp({ email, password }) { window.__signup = { email, password: password.length }; return { data: { session: null }, error: null }; },
+      async resetPasswordForEmail(email) { window.__reset = email; return { error: null }; },
       async signOut() { sessao = null; ouvintes.forEach(f => f('SIGNED_OUT')); return { error: null }; },
     },
   }; } };

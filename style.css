@@ -175,3 +175,5 @@ textarea.copia { font-family: var(--mono); font-size: .8rem; min-height: 140px; 
 .btn-sair:hover { background: rgba(255,255,255,.18); }
 input[type="password"] { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; width: 100%; }
 .erros.solto { padding-left: 14px; }
+.links-login { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.link { font: inherit; font-size: .88rem; background: none; border: 0; padding: 4px 0; color: var(--brand); text-decoration: underline; cursor: pointer; }

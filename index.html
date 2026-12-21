@@ -27,16 +27,25 @@
 
 <section id="login" class="login" hidden>
   <form id="form-login" class="cartao login-caixa" novalidate>
-    <h2>Entrar</h2>
-    <p class="dica">Acesso restrito aos servidores da SDEI que registram inscrições.</p>
-    <label class="campo">E-mail
+    <h2 id="l-titulo">Entrar</h2>
+    <p id="l-dica" class="dica">Acesso restrito aos servidores da SDEI que registram inscrições.</p>
+    <label class="campo" id="bloco-l-email">E-mail
       <input id="l-email" type="email" autocomplete="username" required>
     </label>
-    <label class="campo">Senha
+    <label class="campo" id="bloco-l-senha"><span id="rot-l-senha">Senha</span>
       <input id="l-senha" type="password" autocomplete="current-password" required>
     </label>
-    <p id="l-erro" class="erros" role="alert" hidden></p>
+    <label class="campo" id="bloco-l-senha2" hidden>Repita a senha
+      <input id="l-senha2" type="password" autocomplete="new-password">
+    </label>
+    <p id="l-erro" class="erros solto" role="alert" hidden></p>
+    <p id="l-ok" class="faixa faixa-ok" role="status" hidden></p>
     <div class="acoes"><button type="submit" id="l-entrar" class="btn btn-pri">Entrar</button></div>
+    <div class="links-login">
+      <button type="button" class="link" id="l-criar">Primeiro acesso: criar minha senha</button>
+      <button type="button" class="link" id="l-esqueci">Esqueci minha senha</button>
+      <button type="button" class="link" id="l-voltar" hidden>Voltar para entrar</button>
+    </div>
   </form>
 </section>
 
