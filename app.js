@@ -27,7 +27,7 @@
   };
 
   // ---------- configuração ----------
-  const janela = () => S.config.janela || { inicio: '2026-12-16T08:00', fim: '2026-12-18T23:59' };
+  const janela = () => S.config.janela || { inicio: '2026-12-21T09:00', fim: '2026-12-25T14:00' };
   const cfgLote = n => ((S.config.lotes || {})[n]) || {};
   const loteAtivo = n => cfgLote(n).ativo !== false;
   const polosDe = n => { const p = cfgLote(n).polos; return p && p.length ? p : V.lotePorNumero(n).polos; };
