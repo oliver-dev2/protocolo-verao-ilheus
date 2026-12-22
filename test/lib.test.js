@@ -96,3 +96,11 @@ test('datas: prazo em horário de Salvador e formatação', () => {
   assert.equal(V.dentroDoPrazo(j, new Date('2026-12-19T01:00:00Z')), true);  // 22:00 do dia 18 em Salvador
   assert.match(V.formatarDataHora('2026-12-21T13:48:43.032Z'), /21\/12\/2026.*10:48:43/);
 });
+
+test('pedido indeferido aparece na situação das exportações', () => {
+  const reg = { protocolo: 'VERAO-2026-0002', lote: 1, tipo: 'pf', categoria: 'Frutas', nome: 'Ana', documento: '52998224725', status: 'ativa', indeferimento: 'Mesmo núcleo familiar', docs: {} };
+  const completo = V.paraCsv([reg], {});
+  assert.ok(completo.includes(';Indeferida;') && completo.includes('Mesmo núcleo familiar'));
+  const pub = V.paraCsv([reg], {}, { publicavel: true });
+  assert.ok(pub.endsWith(';Indeferida') && !pub.includes('núcleo'));
+});

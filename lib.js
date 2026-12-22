@@ -177,18 +177,18 @@
   }
   function paraCsv(registros, nomes, opcoes) {
     const o = opcoes || {};
-    const sit = r => (r.status === 'anulada' ? 'Anulada' : 'Ativa');
+    const sit = r => (r.status === 'anulada' ? 'Anulada' : r.indeferimento ? 'Indeferida' : 'Ativa');
     const linhas = [];
     if (o.publicavel) {
       linhas.push(['Protocolo', 'Lote', 'Nome', 'CPF/CNPJ', 'Situação']);
       for (const r of registros) linhas.push([r.protocolo, r.lote, r.nome, mascararDoc(r.documento), sit(r)]);
     } else {
-      linhas.push(['Protocolo', 'Data e hora', 'Lote', 'Tipo', 'Categoria', 'Nome ou razão social', 'Nome social ou fantasia', 'CPF ou CNPJ', 'CNPJ do MEI', 'RG e órgão emissor', 'Data de nascimento', 'Endereço', 'Telefone', 'E-mail', 'Polo 1', 'Polo 2', 'Polo 3', 'Atividade e produtos', 'Dimensões do equipamento', 'Solicita barraca municipal', 'Auxiliar', 'Vaga para pessoa com deficiência', 'Representante', 'CPF do representante', 'Documentos pendentes', 'Situação', 'Versão', 'Atendente', 'Fora do prazo', 'Motivo (prazo)', 'Código de verificação']);
+      linhas.push(['Protocolo', 'Data e hora', 'Lote', 'Tipo', 'Categoria', 'Nome ou razão social', 'Nome social ou fantasia', 'CPF ou CNPJ', 'CNPJ do MEI', 'RG e órgão emissor', 'Data de nascimento', 'Endereço', 'Telefone', 'E-mail', 'Polo 1', 'Polo 2', 'Polo 3', 'Atividade e produtos', 'Dimensões do equipamento', 'Solicita barraca municipal', 'Auxiliar', 'Vaga para pessoa com deficiência', 'Representante', 'CPF do representante', 'Documentos pendentes', 'Situação', 'Versão', 'Atendente', 'Fora do prazo', 'Motivo (prazo)', 'Motivo do indeferimento', 'Código de verificação']);
       for (const r of registros) {
         const exig = docsExigidos(r.lote, r.tipo, r.categoria);
         const pend = exig.filter(d => (r.docs || {})[d.id] === 'pendente').map(d => d.rotulo).join(' | ');
         const p = r.polos || [];
-        linhas.push([r.protocolo, formatarDataHora(r.registradoEm), r.lote, TIPOS[r.tipo] || r.tipo, r.categoria, r.nome, r.fantasia, formatarDoc(r.documento), formatarDoc(r.cnpj), r.rg, r.nascimento, r.endereco, r.telefone, r.email, p[0], p[1], p[2], r.atividade, r.dimensoes, r.barracaMunicipal, r.auxiliar, r.pcd, r.repNome, r.repCpf, pend, sit(r), r.versao, (nomes || {})[r.atendenteId] || r.atendenteId, r.foraDoPrazo ? 'Sim' : 'Não', r.motivoPrazo, r.codigo]);
+        linhas.push([r.protocolo, formatarDataHora(r.registradoEm), r.lote, TIPOS[r.tipo] || r.tipo, r.categoria, r.nome, r.fantasia, formatarDoc(r.documento), formatarDoc(r.cnpj), r.rg, r.nascimento, r.endereco, r.telefone, r.email, p[0], p[1], p[2], r.atividade, r.dimensoes, r.barracaMunicipal, r.auxiliar, r.pcd, r.repNome, r.repCpf, pend, sit(r), r.versao, (nomes || {})[r.atendenteId] || r.atendenteId, r.foraDoPrazo ? 'Sim' : 'Não', r.motivoPrazo, r.indeferimento, r.codigo]);
       }
     }
     return linhas.map(l => l.map(_csv).join(';')).join('\n');

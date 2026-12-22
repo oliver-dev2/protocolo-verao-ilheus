@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <header class="topo">
@@ -148,7 +148,11 @@
       </div>
       <div id="alerta-nucleo" class="faixa faixa-aviso" hidden>
         <p id="alerta-nucleo-txt"></p>
-        <label class="marca"><input id="f-nucleo" type="checkbox"> Conferi: não há outra inscrição do mesmo núcleo familiar (Edital 4.3)</label>
+        <label class="marca"><input id="f-nucleo" type="radio" name="nucleo"> Conferi: não é do mesmo núcleo familiar (Edital 4.3). Registrar normalmente.</label>
+        <label class="marca"><input id="f-nucleo-indef" type="radio" name="nucleo"> É do mesmo núcleo familiar. Registrar como INDEFERIDA e emitir o comprovante.</label>
+        <label class="campo campo-largo" id="bloco-indef" hidden>Motivo do indeferimento (sai no comprovante)
+          <textarea id="f-motivo-indef" rows="3" maxlength="400"></textarea>
+        </label>
       </div>
     </fieldset>
 
@@ -200,6 +204,7 @@
       <select id="filtro-sit">
         <option value="">Todas</option>
         <option value="ativa">Ativas</option>
+        <option value="indeferida">Indeferidas</option>
         <option value="anulada">Anuladas</option>
         <option value="pendencia">Com documento pendente</option>
         <option value="fora">Fora do prazo</option>
@@ -307,7 +312,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="lib.js"></script>
-<script src="app.js"></script>
+<script src="lib.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

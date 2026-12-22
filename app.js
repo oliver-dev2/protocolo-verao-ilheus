@@ -182,11 +182,18 @@
   const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   function verificarNucleo() {
     const tel = V.soDigitos($('f-tel').value), end = norm($('f-endereco').value);
-    const outros = S.regs.filter(r => r.status !== 'anulada' && r.id !== S.editId &&
+    // ao corrigir, as inscrições já indeferidas não contam contra a que está sendo editada
+    const outros = S.regs.filter(r => r.status !== 'anulada' && r.id !== S.editId && !(S.editId && r.indeferimento) &&
       ((tel.length >= 8 && V.soDigitos(r.telefone) === tel) || (end.length >= 12 && norm(r.endereco) === end)));
-    $('alerta-nucleo').hidden = !outros.length;
-    if (outros.length) $('alerta-nucleo-txt').textContent = 'Telefone ou endereço já consta em: ' + outros.map(r => r.protocolo).join(', ') + '. É admitida uma inscrição por núcleo familiar.';
-    else $('f-nucleo').checked = false;
+    const jaIndeferida = !!S.editId && !!(S.regs.find(r => r.id === S.editId) || {}).indeferimento;
+    $('alerta-nucleo').hidden = !outros.length && !jaIndeferida;
+    if (outros.length) $('alerta-nucleo-txt').textContent = 'Telefone ou endereço já consta em: ' + outros.map(r => r.protocolo + (r.indeferimento ? ' (indeferida)' : '')).join(', ') + '. É admitida uma inscrição por núcleo familiar.';
+    else if (jaIndeferida) $('alerta-nucleo-txt').textContent = 'Esta inscrição está registrada como indeferida por núcleo familiar.';
+    if ($('alerta-nucleo').hidden) { $('f-nucleo').checked = false; $('f-nucleo-indef').checked = false; $('f-motivo-indef').value = ''; }
+    $('bloco-indef').hidden = !$('f-nucleo-indef').checked;
+    if (!$('bloco-indef').hidden && !$('f-motivo-indef').value && outros.length) {
+      $('f-motivo-indef').value = 'Há outra inscrição do mesmo núcleo familiar (' + outros.map(r => r.protocolo).join(', ') + '). O Edital admite uma única inscrição por núcleo familiar (item 4.3).';
+    }
   }
 
   // leitura e validação
@@ -230,7 +237,9 @@
     const edicao = !!S.editId;
     const fora = !V.dentroDoPrazo(janela(), new Date());
     if (!edicao && fora && v('f-motivo-prazo').length < 3) err('f-motivo-prazo', 'Informe o motivo do registro fora do prazo.');
-    if (!$('alerta-nucleo').hidden && !$('f-nucleo').checked) err('f-nucleo', 'Confirme a conferência do núcleo familiar.');
+    const indeferir = !$('alerta-nucleo').hidden && $('f-nucleo-indef').checked;
+    if (!$('alerta-nucleo').hidden && !$('f-nucleo').checked && !indeferir) err('f-nucleo', 'Escolha uma das duas opções do núcleo familiar.');
+    if (indeferir && v('f-motivo-indef').length < 3) err('f-motivo-indef', 'Informe o motivo do indeferimento.');
     if (edicao && v('f-motivo-correcao').length < 3) err('f-motivo-correcao', 'Informe o motivo da correção.');
 
     const dados = {
@@ -241,6 +250,7 @@
       ingresso: lote === 6 ? v('f-ingresso') : '', observacoes: v('f-obs'), docs,
       foraDoPrazo: edicao ? undefined : fora, motivoPrazo: edicao ? undefined : (fora ? v('f-motivo-prazo') : ''),
       nucleoConferido: !$('alerta-nucleo').hidden && $('f-nucleo').checked,
+      indeferimento: indeferir ? v('f-motivo-indef') : '',
     };
     for (const k of Object.keys(dados)) if (dados[k] === undefined) delete dados[k];
     return { dados, erros };
@@ -262,7 +272,7 @@
     $('registrar').textContent = 'Registrar inscrição e gerar protocolo';
     $('erros').hidden = true;
     document.querySelectorAll('.invalido').forEach(e => e.classList.remove('invalido'));
-    popularLotes(); onLote(); renderTopo();
+    popularLotes(); onLote(); renderTopo(); verificarNucleo();
   }
 
   function preencher(reg) {
@@ -278,6 +288,9 @@
     $('banner-edicao').hidden = false; $('bloco-correcao').hidden = false;
     $('registrar').textContent = 'Salvar correção (nova versão)';
     onTipo(); renderTopo();
+    verificarNucleo();
+    if (reg.indeferimento) { $('f-nucleo-indef').checked = true; $('f-motivo-indef').value = reg.indeferimento; $('bloco-indef').hidden = false; }
+    else if (reg.nucleoConferido) $('f-nucleo').checked = true;
   }
 
   async function aoEnviar(ev) {
@@ -331,6 +344,9 @@
   // ---------- comprovante ----------
   const AVISO_LEGAL = 'Este comprovante atesta o recebimento da inscrição e dos documentos listados. Não significa habilitação nem seleção, que dependem da análise da Comissão, nos termos do Edital. Pendências podem ser complementadas no prazo de recurso (Edital 4.4).';
 
+  const AVISO_INDEFERIDO = 'Este comprovante atesta o recebimento do pedido de inscrição e dos documentos listados. O pedido foi INDEFERIDO pelo motivo indicado. Cabe recurso à Comissão no prazo previsto no Edital.';
+  const avisoDe = reg => (reg.indeferimento ? AVISO_INDEFERIDO : AVISO_LEGAL);
+
   function dadosComprovante(reg) {
     const exig = V.docsExigidos(reg.lote, reg.tipo, reg.categoria);
     const recebidos = exig.filter(d => (reg.docs || {})[d.id] === 'recebido').map(d => d.rotulo);
@@ -352,12 +368,13 @@
     const d = dadosComprovante(reg);
     const t = ['COMPROVANTE DE INSCRIÇÃO', 'Chamamento Público - Projeto Verão Ilhéus 2026/2027', 'Prefeitura Municipal de Ilhéus - SDEI', ''];
     t.push('Protocolo: ' + reg.protocolo, 'Data e hora do registro: ' + fmt(reg.registradoEm) + (reg.versao > 1 ? ' (versão ' + reg.versao + ', ' + fmt(reg.versaoEm) + ')' : ''));
+    if (reg.indeferimento) t.push('', 'SITUAÇÃO: PEDIDO INDEFERIDO', 'Motivo: ' + reg.indeferimento, '');
     for (const [a, b] of d.linhas) t.push(a + ': ' + b);
     t.push('', 'Documentos recebidos:', ...(d.recebidos.length ? d.recebidos.map(x => '- ' + x) : ['- nenhum']));
     if (d.pendentes.length) t.push('', 'Pendentes (a complementar no prazo de recurso):', ...d.pendentes.map(x => '- ' + x));
     t.push('', 'Código de verificação: ' + reg.codigo, 'Atendido por: ' + d.atendente);
     if (d.cab.endereco || d.cab.contato) t.push([d.cab.endereco, d.cab.contato].filter(Boolean).join(' | '));
-    t.push('', AVISO_LEGAL);
+    t.push('', avisoDe(reg));
     return t.join('\n');
   }
 
@@ -388,6 +405,15 @@
     doc.setFont('courier', 'bold'); doc.setFontSize(22); doc.text(reg.protocolo, W / 2, y + 15, { align: 'center' });
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.text('Registrado em ' + fmt(reg.registradoEm) + (reg.versao > 1 ? '  |  versão ' + reg.versao + ' em ' + fmt(reg.versaoEm) : ''), W / 2, y + 21, { align: 'center' });
     doc.setLineWidth(0.2); y += 31;
+    if (reg.indeferimento) {
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
+      const ls = doc.splitTextToSize('Motivo: ' + reg.indeferimento, LARG - 10);
+      const alt = 14 + ls.length * 4.6;
+      doc.setDrawColor(170, 30, 30); doc.setLineWidth(0.7); doc.rect(M, y - 3, LARG, alt);
+      doc.setTextColor(170, 30, 30); doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.text('PEDIDO INDEFERIDO', W / 2, y + 4, { align: 'center' });
+      doc.setTextColor(0, 0, 0); doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.text(ls, M + 5, y + 10);
+      doc.setLineWidth(0.2); y += alt + 3;
+    }
 
     titulo('Dados da inscrição');
     for (const [a, b] of d.linhas) { precisa(7); doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.text(a + ':', M, y); doc.setFont('helvetica', 'normal'); const ls = doc.splitTextToSize(b || '-', LARG - 42); doc.text(ls, M + 42, y); y += ls.length * 4.6 + 1; }
@@ -402,7 +428,7 @@
     par('Atendido por: ' + d.atendente, 9.5);
     par('Para conferir a autenticidade, apresente este comprovante à SDEI com o protocolo e o código acima.', 9);
     y += 3;
-    par(AVISO_LEGAL, 8.5);
+    par(avisoDe(reg), 8.5);
     if (d.cab.endereco || d.cab.contato) { y += 2; par([d.cab.endereco, d.cab.contato].filter(Boolean).join('  |  '), 8.5); }
     return doc.output('blob');
   }
@@ -434,13 +460,14 @@
     const d = dadosComprovante(reg);
     const corpo = el('div', null,
       blocoProtocolo(reg),
+      reg.indeferimento ? el('p', { class: 'faixa faixa-erro', text: 'PEDIDO INDEFERIDO. Motivo: ' + reg.indeferimento }) : null,
       el('dl', { class: 'ficha' }, d.linhas.flatMap(([a, b]) => [el('dt', { text: a }), el('dd', { text: b || '-' })])),
       el('h3', { text: 'Documentos recebidos' }), lista(d.recebidos),
       d.pendentes.length ? [el('h3', { text: 'Pendentes de entrega' }), lista(d.pendentes)] : null,
       el('h3', { text: 'Verificação' }),
       el('p', null, 'Código: ', el('span', { class: 'codigo', text: reg.codigo })),
       el('p', { text: 'Atendido por: ' + d.atendente }),
-      el('p', { class: 'aviso-legal', text: AVISO_LEGAL }),
+      el('p', { class: 'aviso-legal', text: avisoDe(reg) }),
       el('div', { id: 'copia-area' }));
     abrirModal('Comprovante de inscrição', corpo, [
       el('button', { type: 'button', class: 'btn btn-pri', onclick: async () => { try { const b = gerarPdf(reg); await baixar('Comprovante-' + reg.protocolo + (reg.versao > 1 ? '-v' + reg.versao : '') + '.pdf', b); } catch (_) { aviso('erro', 'Não foi possível gerar o PDF agora. Use "Copiar texto".', 8000); } } }, 'Baixar PDF'),
@@ -460,14 +487,15 @@
   }
 
   // ---------- lista e detalhe ----------
-  const situacao = r => (r.status === 'anulada' ? ['err', 'Anulada'] : ['ok', 'Ativa']);
+  const situacao = r => (r.status === 'anulada' ? ['err', 'Anulada'] : r.indeferimento ? ['err', 'Indeferida'] : ['ok', 'Ativa']);
   const pendentesDe = r => V.docsExigidos(r.lote, r.tipo, r.categoria).filter(d => (r.docs || {})[d.id] === 'pendente');
 
   function renderLista() {
     const q = norm($('q').value), qd = V.soDigitos($('q').value), lote = $('filtro-lote').value, sit = $('filtro-sit').value;
     let rs = S.regs.filter(r => {
       if (lote && String(r.lote) !== lote) return false;
-      if (sit === 'ativa' && r.status === 'anulada') return false;
+      if (sit === 'ativa' && (r.status === 'anulada' || r.indeferimento)) return false;
+      if (sit === 'indeferida' && (r.status === 'anulada' || !r.indeferimento)) return false;
       if (sit === 'anulada' && r.status !== 'anulada') return false;
       if (sit === 'pendencia' && !pendentesDe(r).length) return false;
       if (sit === 'fora' && !r.foraDoPrazo) return false;
@@ -511,6 +539,7 @@
     const corpo = el('div', null,
       blocoProtocolo(reg),
       reg.status === 'anulada' ? el('p', { class: 'faixa faixa-erro', text: 'Anulada em ' + fmt(reg.anulacao.em) + ' por ' + nomeDe(reg.anulacao.por) + '. Motivo: ' + reg.anulacao.motivo }) : null,
+      reg.status !== 'anulada' && reg.indeferimento ? el('p', { class: 'faixa faixa-erro', text: 'Pedido indeferido. Motivo: ' + reg.indeferimento }) : null,
       el('dl', { class: 'ficha' }, campos.flatMap(([a, b]) => [el('dt', { text: a }), el('dd', { text: String(b) })])),
       el('h3', { text: 'Documentos recebidos' }), lista(por('recebido')),
       el('h3', { text: 'Pendentes de entrega' }), lista(por('pendente')),
@@ -557,7 +586,8 @@
     const v = await V.verificar(reg, cod);
     const caixa = (cls, titulo, ...linhas) => el('div', { class: 'vres ' + cls }, el('strong', { text: titulo }), linhas.map(l => el('p', { text: l })));
     const resumo = reg.protocolo + ' | ' + reg.nome + ' | Lote ' + reg.lote + ' | registrado em ' + fmt(reg.registradoEm) + ' por ' + nomeDe(reg.atendenteId);
-    if (v.estado === 'valido') res.append(caixa('ok', 'Comprovante válido', resumo, 'Versão ' + reg.versao + ' da inscrição.'));
+    if (v.estado === 'valido' && reg.indeferimento) res.append(caixa('warn', 'Comprovante válido de um pedido INDEFERIDO', resumo, 'Motivo: ' + reg.indeferimento, 'Versão ' + reg.versao + ' da inscrição.'));
+    else if (v.estado === 'valido') res.append(caixa('ok', 'Comprovante válido', resumo, 'Versão ' + reg.versao + ' da inscrição.'));
     else if (v.estado === 'substituido') res.append(caixa('warn', 'Comprovante de uma versão anterior', resumo, 'A inscrição foi corrigida depois. A versão atual é a ' + v.versaoAtual + ', com o código ' + reg.codigo + '. Peça o comprovante atualizado.'));
     else if (v.estado === 'anulada') res.append(caixa('err', 'Inscrição anulada', resumo, 'Anulada em ' + fmt(reg.anulacao.em) + '. Motivo: ' + reg.anulacao.motivo));
     else res.append(caixa('err', 'O código não confere com este protocolo', resumo, 'Pode ter sido digitado errado ou o comprovante foi alterado. Confira com cuidado.'));
@@ -566,8 +596,9 @@
 
   // ---------- relatórios ----------
   function renderRelatorios() {
-    const ativas = S.regs.filter(r => r.status !== 'anulada');
-    const resumo = [['Inscrições ativas', ativas.length], ['Anuladas', S.regs.length - ativas.length], ['Com documento pendente', ativas.filter(r => pendentesDe(r).length).length], ['Fora do prazo', ativas.filter(r => r.foraDoPrazo).length], ['Corrigidas (v2+)', ativas.filter(r => r.versao > 1).length]];
+    const validas = S.regs.filter(r => r.status !== 'anulada');
+    const ativas = validas.filter(r => !r.indeferimento);
+    const resumo = [['Inscrições ativas', ativas.length], ['Indeferidas', validas.length - ativas.length], ['Anuladas', S.regs.length - validas.length], ['Com documento pendente', ativas.filter(r => pendentesDe(r).length).length], ['Fora do prazo', ativas.filter(r => r.foraDoPrazo).length], ['Corrigidas (v2+)', ativas.filter(r => r.versao > 1).length]];
     $('rel-resumo').replaceChildren(...resumo.map(([t, n]) => el('div', null, el('strong', { text: String(n) }), el('span', { text: t }))));
     const maxL = Math.max(1, ...V.LOTES.map(l => ativas.filter(r => r.lote === l.n).length));
     const t = $('tab-lotes'); t.replaceChildren(
@@ -778,6 +809,7 @@
     $('f-tipo').addEventListener('change', onTipo);
     $('f-categoria').addEventListener('change', renderDocs);
     for (const id of ['f-tel', 'f-endereco']) $(id).addEventListener('input', verificarNucleo);
+    for (const id of ['f-nucleo', 'f-nucleo-indef']) $(id).addEventListener('change', verificarNucleo);
     $('docs').addEventListener('change', e => { if (e.target.type === 'radio') { const id = e.target.name.slice(4); S.docsSel[id] = e.target.value; e.target.closest('.doc').classList.remove('sem-marca'); resumoDocs(); } });
     $('todos-recebidos').addEventListener('click', () => { for (const d of docsAtuais() || []) if (d.grupo !== 'pontuacao') S.docsSel[d.id] = 'recebido'; renderDocs(); });
     $('limpar').addEventListener('click', limparForm);
