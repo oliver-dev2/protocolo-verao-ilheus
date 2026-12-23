@@ -24,7 +24,7 @@
   const LOTES = [
     { n: 1, nome: 'Ruas do Centro', vagas: 70, tipos: ['pf', 'mei'], categorias: ['Frutas', 'Variedades'], polos: ['Ruas do Centro'] },
     { n: 2, nome: 'Praça de Alimentação da Av. 2 de Julho', vagas: 13, tipos: ['pf', 'mei'], categorias: ['Churrasquinho', 'Salgados', 'Sorvete'], polos: ['Praça de Alimentação da Av. 2 de Julho'] },
-    { n: 3, nome: 'Praças Cairu, Misael Tavares e Castro Alves', vagas: 28, tipos: ['pf', 'mei'], categorias: CAT_GERAL, polos: ['Praça Cairu', 'Praça Misael Tavares', 'Praça Castro Alves'] },
+    { n: 3, nome: 'Praça Misael Tavares', vagas: 28, tipos: ['pf', 'mei'], categorias: CAT_GERAL, polos: ['Praça Misael Tavares'] },
     { n: 4, nome: 'Praça Rui Barbosa', vagas: 34, tipos: ['pf', 'mei'], categorias: CAT_GERAL, polos: ['Praça Rui Barbosa'] },
     { n: 5, nome: 'Praias da Zona Sul (itinerante)', vagas: 50, tipos: ['pf', 'mei'], categorias: ['Alimentos', 'Artesanato', 'Variedades'], polos: ['Praias da Zona Sul'] },
     { n: 6, nome: 'Recreação e lazer', vagas: 3, tipos: ['mei', 'pj'], categorias: ['Brinquedo inflável', 'Touro mecânico', 'Brinquedo mecânico', 'Brinquedo eletrônico', 'Cama elástica', 'Carrinho elétrico infantil', 'Outro equipamento'], polos: ['Praça Misael Tavares', 'Sapetinga', 'Praça da Mangueira'] },
