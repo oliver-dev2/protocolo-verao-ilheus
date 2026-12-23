@@ -35,7 +35,7 @@ test('lotes 1 a 8, com quem pode se inscrever', () => {
   assert.deepEqual(V.LOTES.find(l => l.n === 6).tipos, ['mei', 'pj']);
   assert.deepEqual(V.LOTES.find(l => l.n === 7).tipos, ['coletivo']);
   assert.deepEqual(V.LOTES.find(l => l.n === 1).tipos, ['pf', 'mei']);
-  assert.equal(V.LOTES.find(l => l.n === 4).polos.length, 4);
+  assert.equal(V.LOTES.find(l => l.n === 4).polos[0], 'Praça Rui Barbosa');
 });
 test('documentos exigidos: base, MEI, alimentos, lote 6 e lote 7', () => {
   const ids = (l, t, c) => V.docsExigidos(l, t, c).map(d => d.id);
