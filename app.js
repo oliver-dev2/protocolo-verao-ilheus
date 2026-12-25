@@ -498,6 +498,7 @@
       if (sit === 'indeferida' && (r.status === 'anulada' || !r.indeferimento)) return false;
       if (sit === 'anulada' && r.status !== 'anulada') return false;
       if (sit === 'pendencia' && !pendentesDe(r).length) return false;
+      if (sit === 'completa' && (r.status === 'anulada' || pendentesDe(r).length)) return false;
       if (sit === 'fora' && !r.foraDoPrazo) return false;
       if (q && !(norm(r.protocolo + ' ' + r.nome + ' ' + r.fantasia).includes(q) || (qd.length >= 3 && (r.documento.includes(qd) || r.id.includes(qd))))) return false;
       return true;
