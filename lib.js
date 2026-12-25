@@ -30,8 +30,9 @@
     { n: 6, nome: 'Recreação e lazer', vagas: 3, tipos: ['mei', 'pj'], categorias: ['Brinquedo inflável', 'Touro mecânico', 'Brinquedo mecânico', 'Brinquedo eletrônico', 'Cama elástica', 'Carrinho elétrico infantil', 'Outro equipamento'], polos: ['Praça Misael Tavares', 'Sapetinga', 'Praça da Mangueira'] },
     { n: 7, nome: 'Coletivo de economia criativa', vagas: 1, tipos: ['coletivo'], categorias: ['Economia criativa'], polos: ['Praça Pedro Mattos'] },
     { n: 8, nome: 'Avenida Soares Lopes (itinerante)', vagas: 25, tipos: ['pf', 'mei'], categorias: ['Alimentos', 'Variedades'], polos: ['Avenida Soares Lopes'] },
-    // Lote 9: vagas ainda não definidas (null aparece como "a definir").
+    // Lotes 9 e 10: vagas ainda não definidas (null aparece como "a definir").
     { n: 9, nome: 'Expo Ilhéus', vagas: null, tipos: ['pf', 'mei', 'pj', 'coletivo'], categorias: CAT_GERAL, polos: ['Expo Ilhéus'] },
+    { n: 10, nome: 'Litorânea', vagas: null, tipos: ['pf', 'mei'], categorias: CAT_GERAL, polos: ['Litorânea'] },
   ];
 
   // ---------- documentos e números ----------
@@ -115,7 +116,7 @@
       add('expositores', 'Relação dos expositores com CPF', 'lote7');
       add('plano-ocupacao', 'Plano de ocupação, rodízio, curadoria e padrão visual', 'lote7');
     }
-    if ((L >= 1 && L <= 5) || L === 8) {
+    if ((L >= 1 && L <= 5) || L === 8 || L === 10) {
       add('pontuacao-atividade', 'Comprovação de atividade em Ilhéus há 12 meses ou mais', 'pontuacao');
       add('pontuacao-cadunico', 'Folha resumo do CadÚnico atualizado', 'pontuacao');
       add('pontuacao-residencia', 'Comprovantes de residência em Ilhéus há 12 meses ou mais', 'pontuacao');
