@@ -54,6 +54,11 @@ test('documentos exigidos: base, MEI, alimentos, lote 6 e lote 7', () => {
   assert.ok(ids(6, 'pj', 'Cama elástica').includes('seguro'));
   assert.ok(ids(7, 'coletivo', 'Economia criativa').includes('expositores'));
   assert.ok(ids(2, 'pf', 'Sorvete').includes('licenca-sanitaria'));
+  const exig = V.docsExigidos(2, 'pf', 'Sorvete');
+  assert.equal(exig.find(d => d.id === 'boas-praticas').opcional, true);
+  assert.ok(!exig.find(d => d.id === 'licenca-sanitaria').opcional);
+  const csv = V.paraCsv([{ lote: 2, tipo: 'pf', categoria: 'Sorvete', docs: { 'boas-praticas': 'pendente' }, polos: [] }], {});
+  assert.ok(!csv.includes('boas práticas de manipulação'));
   assert.ok(ids(1, 'pf', 'Frutas').includes('pontuacao-cadunico'));
   assert.ok(!ids(6, 'pj', 'Cama elástica').includes('pontuacao-cadunico'));
   assert.ok(ids(8, 'pf', 'Alimentos').includes('licenca-sanitaria'));

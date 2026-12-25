@@ -159,12 +159,12 @@
       if (!itens.length) continue;
       const grupo = el('div', { class: 'grupo-docs' }, el('h3', { text: titulo }));
       for (const d of itens) {
-        if (!(d.id in S.docsSel) && g === 'pontuacao') S.docsSel[d.id] = 'na';
+        if (!(d.id in S.docsSel) && (g === 'pontuacao' || d.opcional)) S.docsSel[d.id] = 'na';
         const seg = el('div', { class: 'seg', role: 'radiogroup', 'aria-label': d.rotulo });
         for (const v of ['recebido', 'pendente', 'na']) {
           seg.append(el('label', { class: 's-' + v }, el('input', { type: 'radio', name: 'doc-' + d.id, value: v, checked: S.docsSel[d.id] === v }), ROT[v]));
         }
-        grupo.append(el('div', { class: 'doc', 'data-id': d.id }, el('span', { class: 'doc-nome', text: d.rotulo }), seg));
+        grupo.append(el('div', { class: 'doc', 'data-id': d.id }, el('span', { class: 'doc-nome', text: d.rotulo + (d.opcional ? ' (opcional)' : '') }), seg));
       }
       box.append(grupo);
     }
@@ -350,7 +350,7 @@
   function dadosComprovante(reg) {
     const exig = V.docsExigidos(reg.lote, reg.tipo, reg.categoria);
     const recebidos = exig.filter(d => (reg.docs || {})[d.id] === 'recebido').map(d => d.rotulo);
-    const pendentes = exig.filter(d => (reg.docs || {})[d.id] === 'pendente').map(d => d.rotulo);
+    const pendentes = exig.filter(d => !d.opcional && (reg.docs || {})[d.id] === 'pendente').map(d => d.rotulo);
     const L = V.lotePorNumero(reg.lote);
     const pj = reg.tipo === 'pj' || reg.tipo === 'coletivo';
     const linhas = [
@@ -488,7 +488,7 @@
 
   // ---------- lista e detalhe ----------
   const situacao = r => (r.status === 'anulada' ? ['err', 'Anulada'] : r.indeferimento ? ['err', 'Indeferida'] : ['ok', 'Ativa']);
-  const pendentesDe = r => V.docsExigidos(r.lote, r.tipo, r.categoria).filter(d => (r.docs || {})[d.id] === 'pendente');
+  const pendentesDe = r => V.docsExigidos(r.lote, r.tipo, r.categoria).filter(d => !d.opcional && (r.docs || {})[d.id] === 'pendente');
 
   function renderLista() {
     const q = norm($('q').value), qd = V.soDigitos($('q').value), lote = $('filtro-lote').value, sit = $('filtro-sit').value;
@@ -534,7 +534,7 @@
       ['Fora do prazo', reg.foraDoPrazo ? 'Sim. Motivo: ' + reg.motivoPrazo : ''],
     ].filter(([, v]) => v);
     const exig = V.docsExigidos(reg.lote, reg.tipo, reg.categoria);
-    const por = st => exig.filter(d => (reg.docs || {})[d.id] === st).map(d => d.rotulo);
+    const por = st => exig.filter(d => !(d.opcional && st === 'pendente') && (reg.docs || {})[d.id] === st).map(d => d.rotulo);
     const hist = (reg.historico || []).map(h => 'Versão ' + h.versao + ' (código ' + h.codigo + ') substituída em ' + fmt(h.substituidaEm) + ' por ' + nomeDe(h.substituidaPor) + '. Motivo: ' + h.motivo);
     const corpo = el('div', null,
       blocoProtocolo(reg),
@@ -811,7 +811,7 @@
     for (const id of ['f-tel', 'f-endereco']) $(id).addEventListener('input', verificarNucleo);
     for (const id of ['f-nucleo', 'f-nucleo-indef']) $(id).addEventListener('change', verificarNucleo);
     $('docs').addEventListener('change', e => { if (e.target.type === 'radio') { const id = e.target.name.slice(4); S.docsSel[id] = e.target.value; e.target.closest('.doc').classList.remove('sem-marca'); resumoDocs(); } });
-    $('todos-recebidos').addEventListener('click', () => { for (const d of docsAtuais() || []) if (d.grupo !== 'pontuacao') S.docsSel[d.id] = 'recebido'; renderDocs(); });
+    $('todos-recebidos').addEventListener('click', () => { for (const d of docsAtuais() || []) if (d.grupo !== 'pontuacao' && !d.opcional) S.docsSel[d.id] = 'recebido'; renderDocs(); });
     $('limpar').addEventListener('click', limparForm);
     $('cancelar-edicao').addEventListener('click', limparForm);
     for (const id of ['q', 'filtro-lote', 'filtro-sit']) $(id).addEventListener('input', renderLista);
