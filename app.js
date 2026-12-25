@@ -605,7 +605,7 @@
       el('thead', null, el('tr', null, ['Lote', 'Local', 'Vagas', 'Inscrições', '', 'Com pendência'].map((h, i) => el('th', { class: i === 2 || i === 3 || i === 5 ? 'num' : '', text: h })))),
       el('tbody', null, V.LOTES.map(l => {
         const rs = ativas.filter(r => r.lote === l.n);
-        return el('tr', null, el('td', { text: String(l.n) }), el('td', { text: l.nome + (loteAtivo(l.n) ? '' : ' (desativado)') }), el('td', { class: 'num', text: String(l.vagas) }), el('td', { class: 'num', text: String(rs.length) }),
+        return el('tr', null, el('td', { text: String(l.n) }), el('td', { text: l.nome + (loteAtivo(l.n) ? '' : ' (desativado)') }), el('td', { class: 'num', text: String(l.vagas ?? 'a definir') }), el('td', { class: 'num', text: String(rs.length) }),
           el('td', null, el('span', { class: 'barra', style: 'width:' + Math.round(rs.length / maxL * 120) + 'px' })), el('td', { class: 'num', text: String(rs.filter(r => pendentesDe(r).length).length) }));
       })));
     const por = {}; for (const r of S.regs) por[r.atendenteId] = (por[r.atendenteId] || 0) + 1;
@@ -632,7 +632,7 @@
     const box = $('a-lotes');
     if (!forcar && box.childElementCount) return;
     box.replaceChildren(...V.LOTES.map(l => el('div', { class: 'cartao', style: 'margin-bottom:10px' },
-      el('label', { class: 'marca' }, el('input', { type: 'checkbox', id: 'a-ativo-' + l.n, checked: loteAtivo(l.n) }), 'Lote ' + l.n + ' - ' + l.nome + ' (' + l.vagas + ' vaga(s))'),
+      el('label', { class: 'marca' }, el('input', { type: 'checkbox', id: 'a-ativo-' + l.n, checked: loteAtivo(l.n) }), 'Lote ' + l.n + ' - ' + l.nome + (l.vagas == null ? ' (vagas a definir)' : ' (' + l.vagas + ' vaga(s))')),
       el('label', { class: 'campo', style: 'margin-top:8px' }, 'Polos (um por linha)', el('textarea', { id: 'a-polos-' + l.n, rows: String(Math.min(5, polosDe(l.n).length + 1)) })))));
     for (const l of V.LOTES) $('a-polos-' + l.n).value = polosDe(l.n).join('\n');
   }

@@ -28,8 +28,11 @@ test('soDigitos e máscara parcial (Edital 11.2)', () => {
   assert.equal(V.mascararDoc('52998224725'), '***.982.247-**');
   assert.equal(V.mascararDoc('11222333000181'), '**.222.333/****-**');
 });
-test('lotes 1 a 8, com quem pode se inscrever', () => {
-  assert.equal(V.LOTES.length, 8);
+test('lotes 1 a 9, com quem pode se inscrever', () => {
+  assert.equal(V.LOTES.length, 9);
+  assert.equal(V.LOTES.find(l => l.n === 9).nome, 'Expo Ilhéus');
+  assert.equal(V.LOTES.find(l => l.n === 9).vagas, null);
+  assert.deepEqual(V.LOTES.find(l => l.n === 9).tipos, ['pf', 'mei', 'pj', 'coletivo']);
   assert.deepEqual(V.LOTES.find(l => l.n === 8).tipos, ['pf', 'mei']);
   assert.equal(V.LOTES.find(l => l.n === 8).vagas, 25);
   assert.deepEqual(V.LOTES.find(l => l.n === 6).tipos, ['mei', 'pj']);
