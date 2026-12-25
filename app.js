@@ -57,6 +57,7 @@
   }
   function renderAba() {
     if (S.aba === 'lista') renderLista();
+    else if (S.aba === 'dash') renderDashboard();
     else if (S.aba === 'rel') renderRelatorios();
     else if (S.aba === 'admin') renderAdmin(false);
   }
@@ -593,6 +594,44 @@
     else if (v.estado === 'anulada') res.append(caixa('err', 'Inscrição anulada', resumo, 'Anulada em ' + fmt(reg.anulacao.em) + '. Motivo: ' + reg.anulacao.motivo));
     else res.append(caixa('err', 'O código não confere com este protocolo', resumo, 'Pode ter sido digitado errado ou o comprovante foi alterado. Confira com cuidado.'));
     if (!v.integro) res.append(caixa('err', 'Atenção: dados gravados divergem do código', 'Os dados guardados deste protocolo não batem com o código registrado na emissão. Houve alteração fora do sistema. Avise o responsável.'));
+  }
+
+  // ---------- dashboard ----------
+  function renderDashboard() {
+    const d = V.painel(S.regs);
+    const kpi = (rotulo, n, cls) => el('div', { class: 'kpi ' + (cls || '') }, el('span', { text: rotulo }), el('strong', { text: String(n) }));
+    $('dash-kpis').replaceChildren(
+      kpi('Inscrições ativas', d.ativas, 'kpi-destaque'), kpi('Completas', d.completas, 'kpi-ok'), kpi('Com documento pendente', d.pendentes, 'kpi-pend'),
+      kpi('Indeferidas', d.indeferidas), kpi('Anuladas', d.anuladas), kpi('Fora do prazo', d.foraDoPrazo), kpi('Corrigidas (v2+)', d.corrigidas));
+
+    const pct = n => d.ativas ? Math.round(n / d.ativas * 100) : 0;
+    const linha = (cls, rotulo, n) => el('li', null, el('span', { class: 'chave ' + cls }), el('span', { text: rotulo }), el('strong', { text: n + ' (' + pct(n) + '%)' }));
+    const fim = d.ativas ? d.completas / d.ativas * 100 : 0;
+    const fatias = !d.ativas ? 'var(--line) 0 100%' : !d.pendentes ? 'var(--serie-ok) 0 100%' : !d.completas ? 'var(--serie-pend) 0 100%'
+      : 'var(--surface) 0 .4%, var(--serie-ok) .4% ' + (fim - .4) + '%, var(--surface) ' + (fim - .4) + '% ' + (fim + .4) + '%, var(--serie-pend) ' + (fim + .4) + '% 99.6%, var(--surface) 99.6% 100%';
+    $('dash-rosca').replaceChildren(
+      el('div', { class: 'rosca', style: 'background:conic-gradient(' + fatias + ')', role: 'img', 'aria-label': pct(d.completas) + '% das inscrições ativas estão completas' },
+        el('div', null, el('strong', { text: pct(d.completas) + '%' }), el('span', { text: 'completas' }))),
+      el('ul', null, linha('chave-ok', 'Completas', d.completas), linha('chave-pend', 'Com pendência', d.pendentes)));
+
+    const largura = (n, max) => 'width:' + (n / max * 100) + '%';
+    const maxL = Math.max(1, ...d.lotes.map(l => l.total));
+    $('dash-lotes').replaceChildren(...d.lotes.map(l => {
+      const completas = l.total - l.pendentes;
+      return el('div', { class: 'linha-barra', title: 'Lote ' + l.n + ': ' + completas + ' completa(s), ' + l.pendentes + ' com pendência' },
+        el('div', { class: 'linha-rotulo' }, el('strong', { text: 'Lote ' + l.n }), el('span', { text: l.nome + (loteAtivo(l.n) ? '' : ' (desativado)') })),
+        el('div', { class: 'trilho' },
+          completas ? el('span', { class: 'seg-ok', style: largura(completas, maxL) }) : null,
+          l.pendentes ? el('span', { class: 'seg-pend', style: largura(l.pendentes, maxL) }) : null),
+        el('div', { class: 'linha-valor' }, el('strong', { text: String(l.total) }), el('span', { text: l.vagas == null ? 'vagas a definir' : 'para ' + l.vagas + ' vaga(s)' })));
+    }));
+
+    const maxA = Math.max(1, ...d.atendentes.map(a => a[1]));
+    $('dash-atend').replaceChildren(...(d.atendentes.length ? d.atendentes.map(([id, n]) =>
+      el('div', { class: 'linha-barra curta', title: nomeDe(id) + ': ' + n },
+        el('div', { class: 'linha-rotulo' }, el('span', { text: nomeDe(id) })),
+        el('div', { class: 'trilho' }, el('span', { class: 'seg-ok', style: largura(n, maxA) })),
+        el('div', { class: 'linha-valor' }, el('strong', { text: String(n) })))) : [el('p', { class: 'dica', text: 'Nenhuma inscrição ainda.' })]));
   }
 
   // ---------- relatórios ----------

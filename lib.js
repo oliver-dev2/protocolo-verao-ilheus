@@ -174,6 +174,24 @@
     return t >= new Date(janela.inicio + ':00-03:00').getTime() && t <= new Date(janela.fim + ':59-03:00').getTime();
   }
 
+  // ---------- painel ----------
+  const temPendencia = r => docsExigidos(r.lote, r.tipo, r.categoria).some(d => !d.opcional && (r.docs || {})[d.id] === 'pendente');
+  // Mesmas contas da aba Relatórios, para a aba Dashboard.
+  function painel(registros) {
+    const validas = registros.filter(r => r.status !== 'anulada');
+    const ativas = validas.filter(r => !r.indeferimento);
+    const pendentes = ativas.filter(temPendencia).length;
+    const por = {};
+    for (const r of registros) por[r.atendenteId] = (por[r.atendenteId] || 0) + 1;
+    return {
+      ativas: ativas.length, indeferidas: validas.length - ativas.length, anuladas: registros.length - validas.length,
+      pendentes, completas: ativas.length - pendentes,
+      foraDoPrazo: ativas.filter(r => r.foraDoPrazo).length, corrigidas: ativas.filter(r => r.versao > 1).length,
+      lotes: LOTES.map(l => { const rs = ativas.filter(r => r.lote === l.n); return { n: l.n, nome: l.nome, vagas: l.vagas, total: rs.length, pendentes: rs.filter(temPendencia).length }; }),
+      atendentes: Object.entries(por).sort((a, b) => b[1] - a[1]),
+    };
+  }
+
   // ---------- exportação ----------
   function _csv(valor) {
     const s = valor == null ? '' : String(valor);
@@ -204,6 +222,6 @@
     lotePorNumero, ehAlimento, docsExigidos,
     codigoVerificacao, normalizarCodigo, protocoloDe,
     codigoDoRegistro, verificar,
-    formatarDataHora, dentroDoPrazo, paraCsv,
+    formatarDataHora, dentroDoPrazo, paraCsv, painel,
   };
 });

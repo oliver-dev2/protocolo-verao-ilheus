@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <header class="topo">
@@ -53,6 +53,7 @@
   <button role="tab" id="aba-nova" data-aba="nova" aria-selected="true">Nova inscrição</button>
   <button role="tab" id="aba-lista" data-aba="lista" aria-selected="false">Inscrições <span id="n-lista" class="contagem">0</span></button>
   <button role="tab" id="aba-verificar" data-aba="verificar" aria-selected="false">Verificar comprovante</button>
+  <button role="tab" id="aba-dash" data-aba="dash" aria-selected="false">Dashboard</button>
   <button role="tab" id="aba-rel" data-aba="rel" aria-selected="false">Relatórios</button>
   <button role="tab" id="aba-admin" data-aba="admin" aria-selected="false" hidden>Administração</button>
 </nav>
@@ -239,6 +240,26 @@
   </div>
 </section>
 
+<!-- ===== Dashboard ===== -->
+<section id="sec-dash" class="secao" hidden>
+  <div id="dash-kpis" class="kpis"></div>
+  <div class="dash-duas">
+    <div class="cartao">
+      <h2>Documentação das inscrições ativas</h2>
+      <div id="dash-rosca" class="dash-rosca"></div>
+    </div>
+    <div class="cartao">
+      <h2>Registros por servidor</h2>
+      <div id="dash-atend"></div>
+    </div>
+  </div>
+  <div class="cartao">
+    <h2>Inscrições por lote</h2>
+    <p class="legenda"><span class="chave chave-ok"></span>Completas <span class="chave chave-pend"></span>Com pendência</p>
+    <div id="dash-lotes"></div>
+  </div>
+</section>
+
 <!-- ===== Relatórios ===== -->
 <section id="sec-rel" class="secao" hidden>
   <div id="rel-resumo" class="resumo"></div>
@@ -313,7 +334,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="lib.js?v=12"></script>
-<script src="app.js?v=12"></script>
+<script src="lib.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

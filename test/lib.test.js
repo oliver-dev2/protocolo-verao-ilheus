@@ -115,3 +115,16 @@ test('pedido indeferido aparece na situação das exportações', () => {
   const pub = V.paraCsv([reg], {}, { publicavel: true });
   assert.ok(pub.endsWith(';Indeferida') && !pub.includes('núcleo'));
 });
+
+test('dashboard: mesmos números dos relatórios', () => {
+  const reg = (lote, extra) => ({ lote, tipo: 'pf', categoria: 'Alimentos', docs: {}, versao: 1, atendenteId: 'a', status: 'ativa', ...extra });
+  const d = V.painel([
+    reg(3), reg(3, { docs: { 'anexo-i': 'pendente' }, versao: 2 }),
+    reg(2, { docs: { 'boas-praticas': 'pendente' }, atendenteId: 'b', foraDoPrazo: true }),
+    reg(5, { indeferimento: 'x' }), reg(5, { status: 'anulada' }),
+  ]);
+  assert.deepEqual([d.ativas, d.indeferidas, d.anuladas, d.pendentes, d.completas, d.foraDoPrazo, d.corrigidas], [3, 1, 1, 1, 2, 1, 1]);
+  assert.deepEqual(d.lotes.find(l => l.n === 3), { n: 3, nome: 'Praça Misael Tavares', vagas: 28, total: 2, pendentes: 1 });
+  assert.equal(d.lotes.length, 10);
+  assert.deepEqual(d.atendentes, [['a', 4], ['b', 1]]);
+});
