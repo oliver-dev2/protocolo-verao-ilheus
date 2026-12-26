@@ -26,6 +26,11 @@
     config: {}, regs: [], nomes: {}, editId: null, docsSel: {}, ocupado: false, aba: 'nova',
   };
 
+  // ---------- acessos que não precisam justificar registro fora do prazo nem correção ----------
+  // Identificador do usuário no Supabase. O registro continua marcado como "fora do prazo" e com histórico de versões.
+  const DISPENSADOS = ['cc0c8440-8139-4989-8699-ae331ca8630c'];
+  const dispensaMotivo = () => DISPENSADOS.includes(S.me.id);
+
   // ---------- configuração ----------
   const janela = () => S.config.janela || { inicio: '2026-12-21T09:00', fim: '2026-12-25T14:00' };
   const cfgLote = n => ((S.config.lotes || {})[n]) || {};
@@ -70,7 +75,7 @@
     const p = $('prazo');
     p.className = 'chip ' + (dentro ? 'ok' : 'warn');
     p.textContent = dentro ? 'Dentro do prazo' : 'Fora do prazo configurado';
-    $('alerta-prazo').hidden = dentro || !!S.editId;
+    $('alerta-prazo').hidden = dentro || !!S.editId || dispensaMotivo();
     if (!dentro) $('alerta-prazo-txt').textContent = 'A janela configurada vai de ' + fmtLocal(janela().inicio) + ' a ' + fmtLocal(janela().fim) + '. O registro será aceito, mas fica marcado como fora do prazo e exige motivo.';
     // relógio deste computador atrasado em relação a registros já feitos
     const ultimo = S.regs.reduce((m, r) => (r.registradoEm > m ? r.registradoEm : m), '');
@@ -237,11 +242,11 @@
 
     const edicao = !!S.editId;
     const fora = !V.dentroDoPrazo(janela(), new Date());
-    if (!edicao && fora && v('f-motivo-prazo').length < 3) err('f-motivo-prazo', 'Informe o motivo do registro fora do prazo.');
+    if (!edicao && fora && !dispensaMotivo() && v('f-motivo-prazo').length < 3) err('f-motivo-prazo', 'Informe o motivo do registro fora do prazo.');
     const indeferir = !$('alerta-nucleo').hidden && $('f-nucleo-indef').checked;
     if (!$('alerta-nucleo').hidden && !$('f-nucleo').checked && !indeferir) err('f-nucleo', 'Escolha uma das duas opções do núcleo familiar.');
     if (indeferir && v('f-motivo-indef').length < 3) err('f-motivo-indef', 'Informe o motivo do indeferimento.');
-    if (edicao && v('f-motivo-correcao').length < 3) err('f-motivo-correcao', 'Informe o motivo da correção.');
+    if (edicao && !dispensaMotivo() && v('f-motivo-correcao').length < 3) err('f-motivo-correcao', 'Informe o motivo da correção.');
 
     const dados = {
       lote, tipo, categoria: cat, nome: v('f-nome'), fantasia: v('f-fantasia'), documento: doc, cnpj: tipo === 'mei' ? cnpj : '',
@@ -286,7 +291,7 @@
     S.docsSel = { ...(reg.docs || {}) };
     S.editId = reg.id;
     $('edicao-protocolo').textContent = reg.protocolo;
-    $('banner-edicao').hidden = false; $('bloco-correcao').hidden = false;
+    $('banner-edicao').hidden = false; $('bloco-correcao').hidden = dispensaMotivo();
     $('registrar').textContent = 'Salvar correção (nova versão)';
     onTipo(); renderTopo();
     verificarNucleo();
@@ -533,11 +538,11 @@
       ['Polos', (reg.polos || []).map((p, i) => (i + 1) + 'º ' + p).join('; ')], ['Atividade e produtos', reg.atividade], ['Dimensões', reg.dimensoes],
       ['Barraca municipal', reg.barracaMunicipal], ['Auxiliar', reg.auxiliar], ['Vaga para pessoa com deficiência', reg.pcd], ['Preço do ingresso', reg.ingresso],
       ['Observações', reg.observacoes], ['Atendido por', nomeDe(reg.atendenteId)], ['Código de verificação', reg.codigo],
-      ['Fora do prazo', reg.foraDoPrazo ? 'Sim. Motivo: ' + reg.motivoPrazo : ''],
+      ['Fora do prazo', reg.foraDoPrazo ? 'Sim' + (reg.motivoPrazo ? '. Motivo: ' + reg.motivoPrazo : '') : ''],
     ].filter(([, v]) => v);
     const exig = V.docsExigidos(reg.lote, reg.tipo, reg.categoria);
     const por = st => exig.filter(d => !(d.opcional && st === 'pendente') && (reg.docs || {})[d.id] === st).map(d => d.rotulo);
-    const hist = (reg.historico || []).map(h => 'Versão ' + h.versao + ' (código ' + h.codigo + ') substituída em ' + fmt(h.substituidaEm) + ' por ' + nomeDe(h.substituidaPor) + '. Motivo: ' + h.motivo);
+    const hist = (reg.historico || []).map(h => 'Versão ' + h.versao + ' (código ' + h.codigo + ') substituída em ' + fmt(h.substituidaEm) + ' por ' + nomeDe(h.substituidaPor) + (h.motivo ? '. Motivo: ' + h.motivo : '.'));
     const corpo = el('div', null,
       blocoProtocolo(reg),
       reg.status === 'anulada' ? el('p', { class: 'faixa faixa-erro', text: 'Anulada em ' + fmt(reg.anulacao.em) + ' por ' + nomeDe(reg.anulacao.por) + '. Motivo: ' + reg.anulacao.motivo }) : null,
@@ -751,6 +756,7 @@
     }
     S.papel = papel; S.me.admin = papel === 'editor'; S.podeEscrever = true;
     mostrarLogin(false);
+    renderTopo(); // já com o usuário identificado (o aviso de prazo depende de quem entrou)
     try { await carregar(); }
     catch (e) { aviso('erro', 'Falha ao ler os dados (' + ((e && e.message) || 'erro') + '). Recarregue a página.'); }
     irPara(S.aba === 'admin' && !S.me.admin ? 'nova' : S.aba);
